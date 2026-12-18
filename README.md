@@ -52,6 +52,9 @@ pip install -e ".[cuda,figures,halrtc]"    # NVIDIA GPU (Linux), everything in t
 pip install -e .                           # CPU, enough for the demo
 ```
 
+Both commands also install [zea](https://zea.readthedocs.io/en/latest/) 0.1.8, the ultrasound
+toolbox used for beamforming and simulation. To install it separately: `pip install zea==0.1.8`.
+
 | Extra | Needed for |
 |---|---|
 | `cuda` | JAX on an NVIDIA GPU |
