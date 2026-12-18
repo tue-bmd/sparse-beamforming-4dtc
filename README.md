@@ -101,7 +101,7 @@ iq = iq * scale
 `completion.py` does not depend on the beamformer: it accepts any complex array
 `[Z, X, Y, T]` with a boolean mask of the same shape.
 
-Channel data are read from [zea](https://pypi.org/project/zea/) `.hdf5` files, with raw
+Channel data are read from [zea](https://zea.readthedocs.io/en/latest/) `.hdf5` files, with raw
 data of shape `[frames, transmits, samples, elements, 1]`. Verasonics recordings can be
 converted with `python scripts/convert_verasonics.py recording.mat data/recording.hdf5`.
 
@@ -210,4 +210,4 @@ All options are listed by `--help`.
 - J. Liu, P. Musialski, P. Wonka, and J. Ye, "Tensor Completion for Estimating Missing
   Values in Visual Data," *IEEE Trans. Pattern Anal. Mach. Intell.*, vol. 35, no. 1, 2013.
   The HaLRTC baseline.
-- [zea](https://pypi.org/project/zea/), the ultrasound toolbox used for beamforming and simulation.
+- [zea](https://zea.readthedocs.io/en/latest/), the ultrasound toolbox used for beamforming and simulation.
