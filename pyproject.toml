@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sparse-us"
+version = "1.0.0"
+description = "Sparse beamforming and 4D spatiotemporal tensor completion for volumetric ultrasound"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "numpy",
+    "scipy",
+    "matplotlib",
+    "scikit-image",
+    "h5py",
+    "hdf5plugin",
+    "jax",
+    "zea==0.1.8",
+]
+
+[project.optional-dependencies]
+cuda = ["jax[cuda12]"]          # NVIDIA GPU
+figures = ["pyvista"]           # 3D renderings of Figs. 3 and 6
+halrtc = ["tensorflow"]         # HaLRTC baseline
+test = ["pytest"]
+
+[tool.setuptools]
+packages = ["sparse_us"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
