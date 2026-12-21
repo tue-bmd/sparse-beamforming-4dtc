@@ -1,0 +1,41 @@
+/* Dark project page, adapted from https://github.com/nerfies/nerfies.github.io */
+html { background: #000; color-scheme: dark; }
+body { background: #000; color: #e0e0e0; font-family: "Noto Sans", sans-serif; }
+
+.publication-title, .publication-authors, .teaser { font-family: "Google Sans", "Noto Sans", sans-serif; }
+.title, .subtitle, .content h2 { color: #e0e0e0; }
+.publication-title.title { text-wrap: balance; }
+.author-block { display: inline-block; }
+a { color: #66b3ff; }
+a:hover { color: #99ccff; }
+
+.publication-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 1.25rem; }
+.button.is-dark, .viewer .button { background: #404040; border-color: #404040; color: #e0e0e0; }
+.button.is-dark:hover, .viewer .button:hover { background: #505050; border-color: #505050; color: #fff; }
+.viewer .button[aria-pressed="true"] { background: #66b3ff; border-color: #66b3ff; color: #000; }
+.button { font-family: inherit; }
+.nowrap { white-space: nowrap; }
+:focus-visible { outline: 2px solid #99ccff; outline-offset: 2px; }
+
+video { display: block; width: 100%; height: auto; }
+.teaser .hero-body { padding-top: 0; }
+.teaser .subtitle { margin: 1.5rem 0 0; }
+.note { margin-top: 0.75rem; color: #a8a8a8; font-size: 0.9rem; }
+
+/* the videos of one viewer are stacked, so that switching does not flash */
+.stage { position: relative; aspect-ratio: 960 / 692; }
+.stage video { position: absolute; inset: 0; opacity: 0; }
+.stage video.is-shown { opacity: 1; }
+
+.ratio { max-width: 400px; margin: 1rem auto 0; text-align: center; }
+.ratio output { font-weight: 700; }
+.ratio input { width: 100%; margin: 0.75rem 0 0.25rem; accent-color: #66b3ff; }
+.ticks { display: flex; justify-content: space-between; color: #a8a8a8; font-size: 0.85rem; }
+
+.content pre { background: #1a1a1a; color: #e0e0e0; }
+.footer { background: #1a1a1a; color: #e0e0e0; padding: 2rem 1.5rem; }
+.icon-link { font-size: 25px; color: #e0e0e0; }
+
+@media (max-width: 768px) {
+  .publication-title.title { font-size: 1.9rem; }
+}

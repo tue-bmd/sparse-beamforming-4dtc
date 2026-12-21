@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fast Volumetric Ultrasound via Sparse Beamforming and 4D Tensor Completion</title>
+    <meta name="description" content="Volumetric ultrasound from 5–20 % of the beamformed pixels: the missing complex IQ values are recovered by 4D spatiotemporal low-rank tensor completion." />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;700&family=Noto+Sans:wght@400;700&display=swap" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.2/css/all.min.css" />
+    <link rel="stylesheet" href="static/css/index.css" />
+    <script defer src="static/js/index.js"></script>
+  </head>
+  <body>
+    <main>
+      <section class="hero">
+        <div class="hero-body">
+          <div class="container is-max-desktop has-text-centered">
+            <h1 class="title is-1 publication-title">
+              Fast Volumetric Ultrasound Image Reconstruction via Sparse Beamforming and 4D Spatiotemporal Tensor Completion
+            </h1>
+            <div class="is-size-5 publication-authors">
+              <span class="author-block">S. Afrakhteh,</span>
+              <span class="author-block">L. van Harten,</span>
+              <span class="author-block"><a href="https://tristan-deep.github.io/">T. S. W. Stevens</a>,</span>
+              <span class="author-block"><a href="https://www.tue.nl/en/research/researchers/ruud-van-sloun/">R. J. G. van Sloun</a></span>
+            </div>
+            <div class="is-size-5 publication-authors">Eindhoven University of Technology</div>
+            <div class="publication-links">
+              <a class="button is-rounded is-dark" href="https://github.com/SajjadAfrakhteh/sparse_beamforming_4dtc">
+                <span class="icon"><i class="fab fa-github"></i></span><span>Code</span>
+              </a>
+              <a class="button is-rounded is-dark" href="https://github.com/SajjadAfrakhteh/sparse_beamforming_4dtc#demo">
+                <span class="icon"><i class="fas fa-play"></i></span><span>Demo</span>
+              </a>
+              <a class="button is-rounded is-dark" href="#bibtex">
+                <span class="icon"><i class="fas fa-quote-right"></i></span><span>BibTeX</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="hero teaser">
+        <div class="hero-body">
+          <div class="container is-max-desktop">
+            <video autoplay muted loop playsinline width="1200" height="678" src="static/videos/demo.mp4"
+              aria-label="Rotating 3D renderings of a simulated ring: B-mode, phase error and axial velocity for each method"></video>
+            <h2 class="subtitle has-text-centered">
+              Only 20&nbsp;% of the pixels of this simulated rotating ring are beamformed. Tensor completion
+              recovers the <span class="nowrap">B-mode</span> image, the phase and the Doppler velocity.
+            </h2>
+            <p class="note has-text-centered">
+              Phase error and velocity are shown where the reference has sufficient Doppler power, i.e. in the ring.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container is-max-desktop">
+          <h2 class="title is-3">Method</h2>
+          <div class="content">
+            <p>
+              Delay-and-sum (DAS) beamforming is applied to a random subset of the pixels <span class="nowrap">(5–20&nbsp;%)</span> of every
+              volume. The missing complex IQ values are then recovered from a block of volumes by low-rank tensor
+              completion, which minimizes the high-order tensor nuclear norm in the Fourier domain (HTNN-FFT).
+              Completion runs on the full volume or on overlapping axial patches.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container is-max-desktop">
+          <h2 class="title is-3">3D reconstructions</h2>
+          <div class="content">
+            <p>Choose a dataset, and use the slider to choose the fraction of the pixels that is beamformed.</p>
+          </div>
+          <div class="viewer" data-pattern="static/videos/bmode_{dataset}_{ratio}.mp4" data-ratios="5,10,20">
+            <div class="buttons is-centered" role="group" aria-label="Dataset">
+              <button class="button is-rounded" data-dataset="ring" aria-pressed="true">Simulated ring</button>
+              <button class="button is-rounded" data-dataset="phantom" aria-pressed="false">Phantom</button>
+              <button class="button is-rounded" data-dataset="carotid" aria-pressed="false">In vivo carotid</button>
+            </div>
+            <div class="stage"></div>
+            <div class="ratio">
+              <label for="ratio">Beamformed pixels: <output for="ratio">10&nbsp;%</output></label>
+              <input id="ratio" type="range" min="0" max="2" step="1" value="1" />
+              <div class="ticks" aria-hidden="true"><span>5&nbsp;%</span><span>10&nbsp;%</span><span>20&nbsp;%</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container is-max-desktop">
+          <h2 class="title is-3">Doppler velocity</h2>
+          <div class="content">
+            <p>
+              Axial velocity estimated from 20&nbsp;% of the pixels. All methods show the same pixels, selected
+              from the fully sampled reference.
+            </p>
+          </div>
+          <div class="viewer" data-pattern="static/videos/doppler_{dataset}.mp4">
+            <div class="buttons is-centered" role="group" aria-label="Dataset">
+              <button class="button is-rounded" data-dataset="ring" aria-pressed="true">Simulated ring</button>
+              <button class="button is-rounded" data-dataset="carotid" aria-pressed="false">In vivo carotid</button>
+            </div>
+            <div class="stage"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="bibtex">
+        <div class="container is-max-desktop content">
+          <h2 class="title is-3">BibTeX</h2>
+          <pre><code>@misc{afrakhteh2026sparse,
+  title  = {Fast Volumetric Ultrasound Image Reconstruction via Sparse Beamforming
+            and 4D Spatiotemporal Tensor Completion},
+  author = {Afrakhteh, S. and van Harten, L. and Stevens, T. S. W. and van Sloun, R. J. G.},
+  year   = {2026},
+  note   = {Manuscript}
+}</code></pre>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container is-max-desktop content has-text-centered">
+        <p>
+          <a class="icon-link" href="https://github.com/SajjadAfrakhteh/sparse_beamforming_4dtc" aria-label="Code on GitHub"><i class="fab fa-github"></i></a>
+        </p>
+        <p>
+          This website is licensed under a
+          <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">Creative Commons Attribution-ShareAlike 4.0 International License</a>.
+          Design adapted from <a href="https://github.com/nerfies/nerfies.github.io">Nerfies</a> and
+          <a href="https://tue-bmd.github.io/casl/">CASL</a>.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>
