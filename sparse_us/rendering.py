@@ -1,4 +1,4 @@
-"""Off-screen 3D panels with PyVista, shared by Figs. 3 and 6 and the rotating GIFs.
+"""Off-screen 3D panels with PyVista, used for the rotating GIFs.
 
 Volumes are [Z, X, Y]; positions are in mm, with depth increasing downwards.
 """
@@ -11,11 +11,8 @@ from vtkmodules.vtkCommonDataModel import vtkPiecewiseFunction
 
 matplotlib.use("Agg")
 
-WINDOW = (1400, 1400)
 AZIMUTH_DEG = 29
 ELEVATION_DEG = 21.5
-ZOOM = 0.85
-TITLE_FONT = 36
 
 # Opacity at evenly spaced intensities between -60 and 0 dB.
 OPACITY = [0.0, 0.0, 0.002, 0.005, 0.012, 0.025, 0.050, 0.095, 0.17, 0.27, 0.40, 0.55, 0.70, 0.82]
@@ -25,7 +22,7 @@ OPACITY_SPECKLE = [0.0, 0.0, 0.0, 0.0, 0.0, 0.01, 0.04, 0.10, 0.18, 0.26, 0.34, 
 class Panel:
     """One black 3D panel. Panels with the same geometry share the same camera."""
 
-    def __init__(self, axes, window=WINDOW):
+    def __init__(self, axes, window):
         z, x, y = axes
         self.origin = (x[0], y[0], z[0])
         self.spacing = (x[1] - x[0], y[1] - y[0], z[1] - z[0])
@@ -55,19 +52,9 @@ class Panel:
         self.plotter.add_points(cloud, scalars="v", cmap="gray", clim=(0, 1), point_size=size,
                                 render_points_as_spheres=True, show_scalar_bar=False)
 
-    def add_xz_planes(self, volume, limits, cmap="RdBu_r", opacity=0.15):
-        """Every x-z plane, semi-transparent; NaN pixels are invisible."""
-        grid = self._image_data(volume.astype(np.float32))
-        nx, ny, nz = grid.dimensions
-        for iy in range(ny):
-            plane = grid.extract_subset((0, nx - 1, iy, iy, 0, nz - 1))
-            self.plotter.add_mesh(plane, scalars="v", cmap=cmap, clim=limits, lighting=False,
-                                  opacity=opacity, nan_opacity=0.0, show_scalar_bar=False)
-
-    def add_velocity_volume(self, volume, limits, cmap="RdBu_r", opacity=0.4):
-        """Like `add_xz_planes`, but as a volume, which can be viewed from every side.
-        `opacity` applies per plane spacing; it is higher than that of the planes, so that
-        the near side hides the velocities behind it."""
+    def add_coloured_volume(self, volume, limits, cmap, opacity=0.4):
+        """Volume rendering in colour; NaN pixels are invisible. `opacity` applies per pixel
+        spacing; it is high enough for the near side to hide the values behind it."""
         region = np.isfinite(volume)
         # extend the colours beyond the region, so that interpolation does not darken its edge
         nearest = distance_transform_edt(~region, return_distances=False, return_indices=True)
@@ -103,40 +90,6 @@ class Panel:
             images.append(self.plotter.screenshot(return_img=True)[..., :3])
         self.plotter.close()
         return images
-
-    def screenshot(self, tick_font=26, show_depth=True):
-        """Add the axes, set the camera and return the RGB image."""
-        p, b = self.plotter, self.bounds
-        box = pv.Box(bounds=b)
-        p.add_mesh(box, opacity=0.0)
-        axes = p.show_bounds(mesh=box, xtitle="x (mm)", ytitle="y (mm)",
-                             ztitle="Depth (mm)" if show_depth else " ", color="white",
-                             font_size=TITLE_FONT, n_xlabels=4, n_ylabels=4, n_zlabels=4, fmt="%.0f",
-                             location="outer", grid=False, ticks="outside", bold=False)
-        for i in range(3):
-            axes.GetTitleTextProperty(i).SetFontSize(TITLE_FONT)
-            axes.GetLabelTextProperty(i).SetFontSize(tick_font)
-        axes.SetTitleOffset([60, 60])
-        axes.SetLabelOffset(15)
-        if not show_depth:
-            axes.SetZAxisLabelVisibility(False)
-        self._set_camera(AZIMUTH_DEG)
-        p.camera.zoom(ZOOM)
-        image = p.screenshot(return_img=True, transparent_background=False)[..., :3]
-        p.close()
-        return image
-
-
-def crop_together(images, pad=0):
-    """Crop all images to the bounding box of their joint content."""
-    boxes = []
-    for image in images:
-        rows, cols = np.nonzero(np.abs(image.astype(int) - image[0, 0].astype(int)).sum(-1) > 30)
-        boxes.append((rows.min(), rows.max() + 1, cols.min(), cols.max() + 1))
-    boxes = np.array(boxes)
-    y0, x0 = max(boxes[:, 0].min() - pad, 0), max(boxes[:, 2].min() - pad, 0)
-    y1, x1 = boxes[:, 1].max() + pad, boxes[:, 3].max() + pad
-    return [image[y0:y1, x0:x1] for image in images]
 
 
 def envelope_to_intensity(envelope, reference_max, dynamic_range=60, floor_db=-55):

@@ -21,7 +21,7 @@ dependencies = [
 
 [project.optional-dependencies]
 cuda = ["jax[cuda12]"]          # NVIDIA GPU
-figures = ["pyvista"]           # 3D renderings of Figs. 3 and 6
+figures = ["pyvista"]           # rotating 3D renderings (demo and GIF scripts)
 halrtc = ["tensorflow"]         # HaLRTC baseline
 test = ["pytest"]
 

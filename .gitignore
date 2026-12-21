@@ -4,7 +4,4 @@ __pycache__/
 .pytest_cache/
 data/
 results/
-/demo.png
-/fig*.p*
-/table1.tex
 /*.gif

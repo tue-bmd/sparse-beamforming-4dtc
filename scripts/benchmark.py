@@ -1,5 +1,5 @@
 """Sparse DAS and tensor completion of one block of volumes, compared with fully
-sampled DAS (data of Table I and Figs. 3, 4, 6 and 7).
+sampled DAS.
 
     python scripts/benchmark.py data/carotid.hdf5 --out results/carotid --save-iq \
         --xlims -14.96 14.96 --ylims -14.96 14.96 --zlims 0.157 30.588 --grid 96 96 195

@@ -1,76 +1,85 @@
-"""Rotating 3D renderings of the axial Doppler velocity of Fig. 6 (GIF).
+"""Rotating 3D renderings of the axial Doppler velocity, all methods side by side (GIF).
 
-    python scripts/rotation_doppler_gif.py results/ring --out doppler_ring.gif
-    python scripts/rotation_doppler_gif.py results/carotid --data data/carotid.hdf5 --out doppler_carotid.gif
+    python scripts/rotation_doppler_gif.py results/ring --limit 8 --out doppler_ring.gif
+    python scripts/rotation_doppler_gif.py results/carotid --data data/carotid.hdf5 \
+        --unit mm/s --limit 2 --out doppler_carotid.gif
 
-Without --data, the folder is taken to be that of the simulated ring.
+Without --data, the folder is taken to be that of the simulated ring. All methods
+show the same pixels, selected from the fully sampled reference.
 """
 
 import argparse
 
-import matplotlib
-import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib import cm, colors
-from PIL import Image
+from scipy.ndimage import binary_erosion
 
-from fig6_doppler import COLUMNS, carotid_velocity, ring_velocity
-from rotation_gif import N_COLS, TITLE_HEIGHT, add_gif_options, rotate, save_gif
-from sparse_us import rendering
+from rotation_gif import N_COLS, add_gif_options
+from sparse_us import gif, rendering, results
+from sparse_us.doppler import axial_velocity, read_acquisition, remove_clutter
+from sparse_us.phantom import RotatingRing
 
-
-def colour_bar(limit, label, size):
-    """Horizontal colour bar, white on black, as a square image."""
-    fig = plt.figure(figsize=(size / 100, size / 100), dpi=100, facecolor="black")
-    bar = fig.colorbar(cm.ScalarMappable(colors.Normalize(-limit, limit), "RdBu_r"),
-                       cax=fig.add_axes([0.15, 0.5, 0.7, 0.05]), orientation="horizontal")
-    bar.set_label(label, color="white", fontsize=11)
-    bar.ax.tick_params(colors="white", labelsize=10)
-    bar.outline.set_edgecolor("white")
-    fig.canvas.draw()
-    image = Image.fromarray(np.asarray(fig.canvas.buffer_rgba())[..., :3])
-    plt.close(fig)
-    return image
+COLUMNS = (results.REFERENCE,) + results.METHODS[1:]
+UNITS = {"cm/s": 100, "mm/s": 1000}
 
 
-def common_palette(frames):
-    """One palette for the whole turn, so that the colours do not flicker: black, the
-    colour bar, and the most representative colours of the renderings."""
-    pixels = np.concatenate([np.asarray(f).reshape(-1, 3) for f in frames[::max(1, len(frames) // 6)]])
-    coloured = Image.fromarray(pixels[pixels.max(1) > 20][None]).quantize(191)
-    bar = matplotlib.colormaps["RdBu_r"](np.linspace(0, 1, 64), bytes=True)[:, :3]
-    entries = [0, 0, 0] + bar.ravel().tolist() + coloured.getpalette()[:3 * 191]
-    palette = Image.new("P", (1, 1))
-    palette.putpalette(entries)
-    return palette
+def ring_region(axes_mm, power):
+    """Ring wall, eroded by one pixel, where the reference has sufficient power."""
+    z, x, y = (axis * 1e-3 for axis in axes_mm)
+    zz, xx, yy = np.meshgrid(z, x, y, indexing="ij")
+    region = binary_erosion(RotatingRing().in_wall(np.stack([xx, yy, zz], -1)), np.ones((3, 3, 1), bool))
+    return region & (10 * np.log10(power / power[region].max() + 1e-30) > -20)
+
+
+def power_region(power, threshold_db):
+    """Pixels where the reference has sufficient power."""
+    return 10 * np.log10(power / np.percentile(power, 99.9) + 1e-30) > threshold_db
+
+
+def velocity_maps(a, axes):
+    """Velocity [Z, X, Y] per method in a.unit, NaN outside the displayed region."""
+    if a.data:
+        acquisition = read_acquisition(a.data)
+    else:
+        ring = RotatingRing()
+        acquisition = ring.sound_speed, ring.center_frequency, ring.volume_rate
+    data = results.load_iq(a.folder, a.percent)
+    maps = {}
+    for key, _ in COLUMNS:
+        velocity, power = axial_velocity(remove_clutter(data[key], a.svd_cut), *acquisition, a.kernel)
+        if key == "gt":
+            region = power_region(power, a.power_db) if a.data else ring_region(axes, power)
+        maps[key] = np.where(region, velocity * UNITS[a.unit], np.nan)
+    return maps
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("folder", help="benchmark folder")
-    ap.add_argument("--data", help="zea .hdf5 of the carotid")
+    ap.add_argument("folder", help="benchmark folder, made with --save-iq")
+    ap.add_argument("--data", help="zea .hdf5 of the recording")
     ap.add_argument("--percent", type=int, default=20, help="sampling ratio in %%")
+    ap.add_argument("--svd-cut", type=int, default=2, help="singular components removed by the clutter filter")
+    ap.add_argument("--kernel", type=int, nargs=3, default=(1, 1, 1), metavar=("NZ", "NX", "NY"),
+                    help="averaging window in pixels (default: none)")
+    ap.add_argument("--power-db", type=float, default=-25, help="power threshold of the displayed pixels (with --data)")
+    ap.add_argument("--unit", choices=UNITS, default="cm/s")
+    ap.add_argument("--limit", type=float, help="colour limit (default: 99th percentile of the reference)")
     add_gif_options(ap)
     a = ap.parse_args()
 
-    if a.data:
-        (maps, limit, axes), unit = carotid_velocity(a.folder, a.percent, a.data), "mm/s"
-    else:
-        (maps, limit, axes), unit = ring_velocity(a.folder, a.percent), "cm/s"
+    axes = results.axes_mm(a.folder, a.percent)
+    maps = velocity_maps(a, axes)
+    limit = a.limit or float(np.nanpercentile(np.abs(maps["gt"]), 99))
 
     def panels():
         for key, name in COLUMNS:
             panel = rendering.Panel(axes, window=(2 * a.size, 2 * a.size))
-            panel.add_velocity_volume(maps[key], (-limit, limit))
+            panel.add_coloured_volume(maps[key], (-limit, limit), "RdBu_r")
             yield name, panel
 
-    background = Image.new("RGB", (N_COLS * a.size, 2 * (a.size + TITLE_HEIGHT)))
-    background.paste(colour_bar(limit, f"Axial velocity ({unit})", a.size),
-                     ((N_COLS - 1) * a.size, a.size + 2 * TITLE_HEIGHT))
-    frames = rotate(panels(), a, background)
-
-    palette = common_palette(frames)
-    save_gif([f.quantize(palette=palette, dither=Image.Dither.NONE) for f in frames], a)
+    background = gif.blank(2, N_COLS, a.size)
+    background.paste(gif.colour_bar((-limit, limit), f"Axial velocity ({a.unit})", a.size),
+                     gif.cell(len(COLUMNS), N_COLS, a.size))
+    gif.save(gif.rotate(panels(), background, N_COLS, a.size, a.views), a.out, a.seconds, cmaps=("RdBu_r",))
 
 
 if __name__ == "__main__":

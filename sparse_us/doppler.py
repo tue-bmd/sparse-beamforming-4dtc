@@ -1,6 +1,7 @@
 """Axial Doppler velocity from complex IQ blocks [Z, X, Y, T]."""
 
 import numpy as np
+from scipy.ndimage import correlate1d
 
 
 def remove_clutter(iq, n_components=2):
@@ -11,11 +12,22 @@ def remove_clutter(iq, n_components=2):
     return (casorati - (casorati @ v) @ v.conj().T).reshape(iq.shape).astype(np.complex64)
 
 
-def axial_velocity(iq, sound_speed, center_frequency, volume_rate):
+def smooth(volume, kernel):
+    """Separable normalized Hamming window of (Nz, Nx, Ny) pixels, edges replicated."""
+    for axis, n in enumerate(kernel):
+        if n > 1:
+            window = np.hamming(n)
+            volume = correlate1d(volume, window / window.sum(), axis=axis, mode="nearest")
+    return volume
+
+
+def axial_velocity(iq, sound_speed, center_frequency, volume_rate, kernel=(1, 1, 1)):
     """Lag-one autocorrelation estimate. Returns the velocity in m/s (positive
-    towards the probe) and the power."""
+    towards the probe) and the power, both averaged over `kernel` = (Nz, Nx, Ny) pixels."""
     r1 = np.sum(iq[..., :-1] * np.conj(iq[..., 1:]), axis=-1)
     power = np.sum(np.abs(iq).astype(np.float64) ** 2, axis=-1)
+    r1 = smooth(r1.real, kernel) + 1j * smooth(r1.imag, kernel)
+    power = smooth(power, kernel)
     nyquist = sound_speed * volume_rate / (4 * center_frequency)
     return (-nyquist * np.angle(r1) / np.pi).astype(np.float32), power.astype(np.float32)
 

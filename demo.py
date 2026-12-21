@@ -1,8 +1,8 @@
 """Demo: sparse beamforming and 4D tensor completion of a small simulated rotating ring.
 
 Simulates channel data, beamforms all pixels (reference) and a random subset of them,
-completes the missing pixels, and compares B-mode, phase and Doppler velocity. No
-data download is needed.
+completes the missing pixels, and compares B-mode, phase and Doppler velocity in
+rotating 3D renderings (GIF). No data download is needed.
 
     python demo.py
 """
@@ -10,20 +10,18 @@ data download is needed.
 import argparse
 import time
 
-from sparse_us import baselines, beamforming, completion, metrics
+from sparse_us import baselines, beamforming, completion, gif, metrics, rendering
 from sparse_us.doppler import axial_velocity, remove_clutter
 from sparse_us.phantom import RotatingRing
 
-import matplotlib
 import numpy as np
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("--ratio", type=float, default=0.20, help="fraction of the pixels that is beamformed")
 ap.add_argument("--frames", type=int, default=20, help="number of volumes")
-ap.add_argument("--out", default="demo.png", help="output figure")
+ap.add_argument("--out", default="demo.gif", help="output GIF")
+ap.add_argument("--views", type=int, default=40, help="images per turn")
+ap.add_argument("--size", type=int, default=200, help="panel size in pixels")
 a = ap.parse_args()
 
 # 1. Channel data: a smaller array, fewer transmits and fewer scatterers than in the paper
@@ -57,33 +55,47 @@ for name, rec in list(reconstructions.items())[1:]:
     m = {k: v.mean() for k, v in metrics.evaluate_block(reference, rec, mask).items()}
     print(f"{name:<22}{m['SSIM']:7.3f}{m['PSNR_IQ_dB']:14.2f}{m['phase_error_rad']:19.3f}")
 
-# 5. Figure: central x-z plane of the centre volume
-frame, iy = a.frames // 2, reference.shape[2] // 2
-extent = (-9, 9, 27, 9)
-peak = np.abs(reference[:, :, iy, frame]).max()
+# 5. Rotating 3D renderings of the centre volume. Phase error and velocity are shown where
+#    the reference has sufficient Doppler power, i.e. in the ring.
+frame = a.frames // 2
+axes = [np.linspace(*limits, n) for limits, n in zip(((9, 27), (-9, 9), (-6, 6)), reference.shape)]
+peak = np.abs(reference[..., frame]).max()
 limit = np.ceil(ring.nyquist_fraction * ring.nyquist_velocity * 100)
 acquisition = (ring.sound_speed, ring.center_frequency, ring.volume_rate)
 _, power = axial_velocity(remove_clutter(reference), *acquisition)
-moving = power[:, :, iy] > 1e-2 * power[:, :, iy].max()
+moving = power > 1e-2 * power.max()
+ROWS = (("B-mode (dB)", (-60, 0), "gray"),
+        ("Phase error (rad)", (0, np.pi / 2), "viridis"),
+        ("Axial velocity (cm/s)", (-limit, limit), "RdBu_r"))
+n_cols = len(reconstructions) + 1               # the last column holds the colour bars
 
-fig, axes = plt.subplots(3, len(reconstructions), figsize=(2.3 * len(reconstructions), 6.6), sharex=True,
-                         sharey=True, layout="constrained")
-for j, (name, rec) in enumerate(reconstructions.items()):
-    ref_plane, plane = reference[:, :, iy, frame], rec[:, :, iy, frame]
-    bmode = 20 * np.log10(np.maximum(np.abs(plane) / peak, 1e-6))
-    velocity, _ = axial_velocity(remove_clutter(rec), *acquisition)
-    images = (
-        axes[0, j].imshow(bmode, cmap="gray", vmin=-50, vmax=0, extent=extent),
-        axes[1, j].imshow(metrics.phase_error_map(ref_plane, plane), cmap="magma", vmin=0, vmax=np.pi / 2,
-                          extent=extent),
-        axes[2, j].imshow(np.where(moving, velocity[:, :, iy] * 100, np.nan), cmap="RdBu_r", vmin=-limit,
-                          vmax=limit, extent=extent))
-    if name == "Reference":
-        axes[1, j].set_visible(False)
-    axes[0, j].set_title(name, fontsize=10)
-    axes[2, j].set_xlabel("x (mm)")
-for ax, image, label in zip(axes, images, ("B-mode (dB)", "Phase error (rad)", "Axial velocity (cm/s)")):
-    ax[0].set_ylabel("Depth (mm)")
-    fig.colorbar(image, ax=ax, label=label, shrink=0.8)
-fig.savefig(a.out, dpi=150)
-print(f"\nsaved {a.out}")
+
+def panels():
+    for label, limits, cmap in ROWS:
+        for name, rec in reconstructions.items():
+            if label.startswith("Phase") and rec is reference:
+                yield None
+                continue
+            panel = rendering.Panel(axes, window=(2 * a.size, 2 * a.size))
+            if label.startswith("B-mode"):
+                intensity = rendering.envelope_to_intensity(np.abs(rec[..., frame]), peak)
+                if rec is sparse:
+                    panel.add_points(intensity, size=3)
+                else:
+                    panel.add_volume(intensity, rendering.OPACITY)
+            else:
+                if label.startswith("Phase"):
+                    values = metrics.phase_error_map(reference[..., frame], rec[..., frame])
+                else:
+                    values = axial_velocity(remove_clutter(rec), *acquisition)[0] * 100
+                panel.add_coloured_volume(np.where(moving, values, np.nan), limits, cmap)
+            yield name if label.startswith("B-mode") else "", panel
+        yield None
+
+
+print("\nRendering ...")
+background = gif.blank(len(ROWS), n_cols, a.size)
+for i, (label, limits, cmap) in enumerate(ROWS):
+    background.paste(gif.colour_bar(limits, label, a.size, cmap), gif.cell((i + 1) * n_cols - 1, n_cols, a.size))
+gif.save(gif.rotate(panels(), background, n_cols, a.size, a.views), a.out, seconds=6,
+         cmaps=[cmap for _, _, cmap in ROWS])
