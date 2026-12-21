@@ -3,7 +3,7 @@
 Code for the paper *Fast Volumetric Ultrasound Image Reconstruction via Sparse
 Beamforming and 4D Spatiotemporal Tensor Completion*.
 
-**[Project page](https://sajjadafrakhteh.github.io/sparse_beamforming_4dtc/)** with interactive 3D results.
+**[Project page](https://tue-bmd.github.io/sparse_beamforming_4dtc/)** with interactive 3D results.
 
 Delay-and-sum (DAS) beamforming is applied to a random subset of the pixels (5–20 %)
 of every volume. The missing complex IQ values are then recovered from a block of
