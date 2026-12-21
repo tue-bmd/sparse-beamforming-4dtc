@@ -173,23 +173,6 @@ python scripts/rotation_doppler_gif.py results/carotid --data data/carotid.hdf5 
 
 All options are listed by `--help`.
 
-## Implementation notes
-
-- **Parameters.** The ADMM settings are the same for all datasets and sampling ratios
-  (`completion.ADMM`): μ = 10⁻³, increased by a factor 1.2 per iteration up to 10⁸, at
-  most 20 iterations. Patches are 48 axial samples long and overlap by 25 %.
-- **Normalization.** A block is divided by the 99.5th percentile of the magnitude of its
-  *beamformed* pixels, so no fully sampled data are needed.
-- **Singular-value thresholding** uses the eigendecomposition of the smaller Gram matrix,
-  which is faster than a batched SVD on a GPU.
-- **Phase error** is averaged over the pixels that were not beamformed and lie inside the
-  imaged region. The phase of a zero-filled pixel is defined as 0.
-- **Computation time** per volume is the sparse DAS time plus the completion time of the
-  block divided by its number of volumes. JIT compilation is excluded by a warm-up run,
-  except for HaLRTC, which is timed on a single run. Times depend on the GPU.
-- **Random mask.** Every pixel of every volume is drawn independently with a fixed seed
-  (`--seed`, default 2), so the quality metrics are reproducible.
-
 ## References
 
 - S. Afrakhteh, L. van Harten, T. S. W. Stevens, and R. J. G. van Sloun, "Fast Volumetric
