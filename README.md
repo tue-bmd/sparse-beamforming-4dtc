@@ -196,11 +196,4 @@ All options are listed by `--help`.
   Ultrasound Image Reconstruction via Sparse Beamforming and 4D Spatiotemporal Tensor
   Completion," manuscript, 2026. The paper this code belongs to; please cite it if you use
   the code.
-- W. Qin, H. Wang, F. Zhang, J. Wang, X. Luo, and T. Huang, "Low-Rank High-Order Tensor
-  Completion With Applications in Visual Data," *IEEE Trans. Image Process.*, vol. 31,
-  2022. The HTNN and its ADMM solver; our implementation started from a translation of
-  the authors' MATLAB code.
-- J. Liu, P. Musialski, P. Wonka, and J. Ye, "Tensor Completion for Estimating Missing
-  Values in Visual Data," *IEEE Trans. Pattern Anal. Mach. Intell.*, vol. 35, no. 1, 2013.
-  The HaLRTC baseline.
-- [zea](https://zea.readthedocs.io/en/latest/), the ultrasound toolbox used for beamforming and simulation.
+- Stevens, Tristan et al. "[zea](https://zea.readthedocs.io/en/latest/): A toolbox for cognitive ultrasound imaging." arXiv preprint arXiv:2512.01433 (2025). 
